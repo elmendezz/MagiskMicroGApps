@@ -1,7 +1,7 @@
 ### Changelog / Registro de cambios
 #### Núcleo (Core)
-- **MicroG (GmsCore)**: v0.3.18.252432 (Code: 252432036)
-- **MicroG Companion**: v0.3.18.40226 (Code: 84022636)
+- **MicroG (GmsCore)**: vNo incluido / Error de descarga
+- **MicroG Companion**: vNo incluido / Error de descarga
 - **GsfProxy**: vv0.1.0 (Code: 8)
 - **FakeGApps**: v6.6 (Code: 13)
 
@@ -12,5 +12,5 @@
 - **Google Calendar Sync**: v6.0.44-267540251-release (Code: 2016267990)
 
 ### 🔒 Checksums (SHA256)
-- **64-bit:** `c9789997969eb4de8cef20ca9b4ef789d43943ced78afecf1c5e5ac447bfb18a`
-- **32-bit:** `cc45e86773510f1702d17cd6a20f3657b805634af87f4f76027e28507897c595`
+- **64-bit:** `524baedaa65e4c8a605daacc2bb5d3ad40e1c7cfab8bcbc48faa8319f1c4083f`
+- **32-bit:** `88777315328cfc8974fcc2d966401692e5af9c9ca268ea91625c39ddd8d77250`
