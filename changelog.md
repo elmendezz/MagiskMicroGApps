@@ -6,11 +6,11 @@
 - **FakeGApps**: v6.6 (Code: 13)
 
 #### Tienda y Servicios (Store & Services)
-- **Aurora Store**: v4.8.5 (Code: 77)
+- **Aurora Store**: v4.8.6 (Code: 78)
 - **Aurora Services**: v1.1.1 (Code: 11)
 - **Google Contacts Sync**: v10 (Code: 29)
 - **Google Calendar Sync**: v6.0.44-267540251-release (Code: 2016267990)
 
 ### 🔒 Checksums (SHA256)
-- **64-bit:** `6556efde6ed5bc7327afe8b8c3c0391c1f37536cbd5224754d8216230abd4b86`
-- **32-bit:** `6fa81c18fa7d1bf5826a348335ad96223964ae946da79aa8abc1624c1cad372b`
+- **64-bit:** `f9e9d2ac9ccdcacf724e3b467c42bab8fa444637c213ca1f60d956c1641f8e27`
+- **32-bit:** `7bcf98b5b5b91a32cccf3bdddd4a92533079d890308fc76b2ea6b694f5d181f7`
