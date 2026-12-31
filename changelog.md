@@ -12,5 +12,5 @@
 - **Google Calendar Sync**: v6.0.44-267540251-release (Code: 2016267990)
 
 ### 🔒 Checksums (SHA256)
-- **64-bit:** `fe81f6b3cc0ec38d468e3dbe3c30ff27173eaf0d803ed53ad39ca767ba01b6dc`
-- **32-bit:** `e253398d53b4b4091ef97cd395a295b2db1d49a3336782d7f465b238d9bcf94d`
+- **64-bit:** `f633ceb4932ca7ce88c7fd63782bd3565ec81eb04eacd2fcd0a252697e6542ef`
+- **32-bit:** `1c59de081cdf9afba78b96839d961dc3aa315bea10e8ccf77972122216b10442`
