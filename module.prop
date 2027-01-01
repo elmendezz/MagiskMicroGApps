@@ -1,7 +1,7 @@
 id=MicroGiskGApps
 name=MicroGiskGApps
-version=A38.0-MicroG
-versionCode=176
+version=A38.1-MicroG
+versionCode=177
 author=elmendezz
 description=MicroG (GmsCore, FakeStore, Aurora Store/Services, FakeGApps, GsfProxy and Google sync adapters) as a systemless Magisk/KernelSU module. One universal ZIP for 32/64-bit devices. Runtime permissions are auto-granted on every boot. Reboot required after flashing.
 updateJson=https://raw.githubusercontent.com/elmendezz/MagiskMicroGApps/main/update.json

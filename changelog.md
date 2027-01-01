@@ -13,3 +13,6 @@
 - **Aurora Services**: v1.1.1 (Code: 11)
 - **Google Contacts Sync**: v10 (Code: 29)
 - **Google Calendar Sync**: v6.0.44-267540251-release (Code: 2016267990)
+
+#### Checksums (SHA256)
+- **MicroGiskGApps.zip:** `1afc60fb2687230ccd1987df42a2f884177db7506e5cec0d4110827d9d79ffc5`
