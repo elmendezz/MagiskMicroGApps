@@ -1,13 +1,6 @@
-
 {
-
-  "version": "A26.9-MicroG",
-
-  "versionCode": 28,
-
-  "zipUrl": "https://github.com/elmendezz/MagiskMicroGApps/releases/download/A26.9-MicroG/MicroGiskGApps-64.zip",
-
+  "version": "A38.0-MicroG",
+  "versionCode": 176,
+  "zipUrl": "https://github.com/elmendezz/MagiskMicroGApps/releases/download/A38.0-MicroG/MicroGiskGApps.zip",
   "changelog": "https://raw.githubusercontent.com/elmendezz/MagiskMicroGApps/main/changelog.md"
-
 }
-

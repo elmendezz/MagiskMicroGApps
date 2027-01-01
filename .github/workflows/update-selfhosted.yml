@@ -1,4 +1,4 @@
-name: Actualizar MagiskMicroGApps (Windows CMD - Pre-release)
+name: Update MagiskMicroGApps (Pre-release)
 
 on:
   workflow_dispatch:
@@ -16,32 +16,27 @@ jobs:
         shell: cmd
 
     steps:
-      - name: 📥 Checkout
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 📦 Descargar APKs y Validar (Powershell nativo - Paralelo)
+      - name: Download APKs (retry + validation, second pass for failures)
         shell: powershell
         run: |
           if (-not (Test-Path "new_apks")) { New-Item -ItemType Directory -Path "new_apks" | Out-Null }
 
-          Write-Host "[Info] Obteniendo URLs de descarga..."
-          
-          # 1. MicroG
+          Write-Host "[Info] Resolving download URLs..."
+
           $microgUrl = (Invoke-RestMethod 'https://api.github.com/repos/microg/GmsCore/releases/latest').assets | Where-Object { $_.name -like 'com.google.android.gms*' -and $_.name -notlike '*-hw*' } | Select-Object -ExpandProperty browser_download_url -First 1
-          
-          # 2. Companion
           $companionUrl = (Invoke-RestMethod 'https://api.github.com/repos/microg/GmsCore/releases/latest').assets | Where-Object { $_.name -like 'com.android.vending*' -and $_.name -notlike '*-hw*' } | Select-Object -ExpandProperty browser_download_url -First 1
-          
-          # 3. Aurora Store
+
           $auroraApi = Invoke-RestMethod 'https://gitlab.com/api/v4/projects/6922885/releases'
           $latestAurora = $auroraApi[0]
           $auroraUrl = $null
-          if ($latestAurora.description -match '(/uploads/[a-zA-Z0-9]+/[^\s)]+\.apk)') { $auroraUrl = 'https://gitlab.com/-/project/6922885' + $matches[1] } 
+          if ($latestAurora.description -match '(/uploads/[a-zA-Z0-9]+/[^\s)]+\.apk)') { $auroraUrl = 'https://gitlab.com/-/project/6922885' + $matches[1] }
           elseif ($latestAurora.assets.links) { $auroraUrl = ($latestAurora.assets.links | Where-Object { $_.url -match '\.apk$' } | Select-Object -ExpandProperty url -First 1) }
 
-          # 4. Aurora Services
           $svcApi = Invoke-RestMethod 'https://gitlab.com/api/v4/projects/8363046/releases'
           $latestSvc = $svcApi[0]
           $svcUrl = $null
@@ -49,88 +44,165 @@ jobs:
           if (-not $svcUrl -and $latestSvc.description -match '(/uploads/[a-zA-Z0-9]+/[^\s)]+\.apk)') { $svcUrl = 'https://gitlab.com/-/project/8363046' + $matches[1] }
           if (-not $svcUrl) { $svcUrl = "https://gitlab.com/-/project/8363046/uploads/c22e95975571e9db143567690777a56e/AuroraServices_v1.1.1.apk" }
 
-          # 5. FakeGApps
           $fakeGappsUrl = (Invoke-RestMethod 'https://api.github.com/repos/whew-inc/FakeGApps/releases/latest').assets | Where-Object { $_.name -like '*.apk' } | Select-Object -ExpandProperty browser_download_url -First 1
           if (-not $fakeGappsUrl) { $fakeGappsUrl = "https://github.com/whew-inc/FakeGApps/releases/download/6.6/app-release.apk" }
 
-          # 6. GsfProxy
           $gsfProxyUrl = (Invoke-RestMethod 'https://api.github.com/repos/microg/GsfProxy/releases/latest').assets | Where-Object { $_.name -like '*.apk' } | Select-Object -ExpandProperty browser_download_url -First 1
           if (-not $gsfProxyUrl) { $gsfProxyUrl = "https://github.com/microg/GsfProxy/releases/download/v0.1.0/GsfProxy.apk" }
 
-          # 7. Google Sync Adapters
           $contactsUrl = "https://raw.githubusercontent.com/dreamwhite/gsync_adapters_for_magisk/master/system/app/GoogleContactsSyncAdapter/GoogleContactsSyncAdapter.apk"
           $calendarUrl = "https://raw.githubusercontent.com/dreamwhite/gsync_adapters_for_magisk/master/system/app/GoogleCalendarSyncAdapter/GoogleCalendarSyncAdapter.apk"
 
           $workspace = Get-Location
-
-          # --- INICIO DE DESCARGAS EN PARALELO ---
           $downloads = @(
-              @{ Name = "MicroG"; OutPath = "$workspace\new_apks\GmsCore.apk"; Url = $microgUrl },
-              @{ Name = "Companion"; OutPath = "$workspace\new_apks\Companion.apk"; Url = $companionUrl },
-              @{ Name = "Aurora Store"; OutPath = "$workspace\new_apks\AuroraStore.apk"; Url = $auroraUrl },
-              @{ Name = "Aurora Services"; OutPath = "$workspace\new_apks\AuroraServices.apk"; Url = $svcUrl },
-              @{ Name = "FakeGApps"; OutPath = "$workspace\new_apks\FakeGApps.apk"; Url = $fakeGappsUrl },
-              @{ Name = "GsfProxy"; OutPath = "$workspace\new_apks\GsfProxy.apk"; Url = $gsfProxyUrl },
-              @{ Name = "Google Contacts Sync"; OutPath = "$workspace\new_apks\GoogleContactsSync.apk"; Url = $contactsUrl },
-              @{ Name = "Google Calendar Sync"; OutPath = "$workspace\new_apks\GoogleCalendarSync.apk"; Url = $calendarUrl }
+              @{ Name = "MicroG"; OutPath = "$workspace\new_apks\GmsCore.apk"; Url = $microgUrl; Required = $true },
+              @{ Name = "Companion"; OutPath = "$workspace\new_apks\Companion.apk"; Url = $companionUrl; Required = $true },
+              @{ Name = "Aurora Store"; OutPath = "$workspace\new_apks\AuroraStore.apk"; Url = $auroraUrl; Required = $true },
+              @{ Name = "Aurora Services"; OutPath = "$workspace\new_apks\AuroraServices.apk"; Url = $svcUrl; Required = $true },
+              @{ Name = "FakeGApps"; OutPath = "$workspace\new_apks\FakeGApps.apk"; Url = $fakeGappsUrl; Required = $true },
+              @{ Name = "GsfProxy"; OutPath = "$workspace\new_apks\GsfProxy.apk"; Url = $gsfProxyUrl; Required = $true },
+              @{ Name = "Google Contacts Sync"; OutPath = "$workspace\new_apks\GoogleContactsSync.apk"; Url = $contactsUrl; Required = $false },
+              @{ Name = "Google Calendar Sync"; OutPath = "$workspace\new_apks\GoogleCalendarSync.apk"; Url = $calendarUrl; Required = $false }
           )
 
-          Write-Host "`n[Info] Lanzando descargas en segundo plano con rutas absolutas..."
+          function Test-ValidApk {
+              param($Path)
+              if (-not (Test-Path $Path)) { return $false }
+              if ((Get-Item $Path).Length -lt 10240) { return $false }
+              try {
+                  Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+                  $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
+                  $count = $zip.Entries.Count
+                  $zip.Dispose()
+                  return ($count -ge 1)
+              } catch { return $false }
+          }
+
+          function Download-WithRetry {
+              param($Name, $Path, $Url)
+              if (-not $Url -or $Url -eq "null") { Write-Host "[Warning] No URL for $Name"; return $false }
+              if (Test-ValidApk $Path) { return $true }
+              for ($attempt = 1; $attempt -le 3; $attempt++) {
+                  try {
+                      Write-Host "[Info] Downloading $Name (attempt $attempt/3)..."
+                      Remove-Item $Path -Force -ErrorAction SilentlyContinue
+                      $ProgressPreference = 'SilentlyContinue'
+                      Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing -TimeoutSec 180
+                      if (Test-ValidApk $Path) { Write-Host "[OK] $Name downloaded ($((Get-Item $Path).Length) bytes)"; return $true }
+                      Write-Host "[Warning] $Name attempt $attempt invalid (empty/corrupt), retrying..."
+                  } catch {
+                      Write-Host "[Warning] $Name attempt $attempt failed: $($_.Exception.Message)"
+                  }
+                  Start-Sleep -Seconds (5 * $attempt)
+              }
+              Write-Host "[Warning] $Name failed after 3 attempts"
+              return $false
+          }
+
+          # First pass: parallel downloads (each job retries internally)
+          Write-Host "`n[Info] Launching parallel downloads..."
           $jobs = foreach ($dl in $downloads) {
               Start-Job -ScriptBlock {
                   param($name, $path, $url)
-                  if (-not $url -or $url -eq "null") { return "[Advertencia] URL invalida para $name." }
-                  try {
-                      $ProgressPreference = 'SilentlyContinue' 
-                      Invoke-WebRequest -Uri $url -OutFile $path -UseBasicParsing
-                      if ((Get-Item $path).Length -lt 1024) {
-                          Remove-Item $path -Force
-                          return "[Error] $name descargo 0 bytes o corrupto."
-                      }
-                      return "[OK] $name descargado exitosamente."
-                  } catch {
-                      return "[Error] Fallo en $name : $($Error[0])"
+                  if (-not $url -or $url -eq "null") { return "[Warning] No URL for $name" }
+                  function Test-ValidApkJob {
+                      param($p)
+                      if (-not (Test-Path $p)) { return $false }
+                      if ((Get-Item $p).Length -lt 10240) { return $false }
+                      try {
+                          Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+                          $z = [System.IO.Compression.ZipFile]::OpenRead($p)
+                          $c = $z.Entries.Count
+                          $z.Dispose()
+                          return ($c -ge 1)
+                      } catch { return $false }
                   }
+                  if (Test-ValidApkJob $path) { return "[OK] $name already valid" }
+                  for ($attempt = 1; $attempt -le 3; $attempt++) {
+                      try {
+                          $ProgressPreference = 'SilentlyContinue'
+                          Invoke-WebRequest -Uri $url -OutFile $path -UseBasicParsing -TimeoutSec 180
+                          if (Test-ValidApkJob $path) { return "[OK] $name downloaded (attempt $attempt)" }
+                      } catch {}
+                      Start-Sleep -Seconds (5 * $attempt)
+                  }
+                  return "[Error] $name failed after 3 attempts"
               } -ArgumentList $dl.Name, $dl.OutPath, $dl.Url
           }
-
           Wait-Job $jobs | Out-Null
           Receive-Job $jobs | Write-Host
           Remove-Job $jobs
 
-          Write-Host "[Info] Proceso de descargas finalizado."
+          # Second pass: synchronously retry whatever is still missing/invalid
+          $failedRequired = @()
+          $failedOptional = @()
+          foreach ($dl in $downloads) {
+              if (-not (Test-ValidApk $dl.OutPath)) {
+                  if ($dl.Required) { $failedRequired += $dl } else { $failedOptional += $dl }
+              }
+          }
+          if ($failedRequired.Count -gt 0 -or $failedOptional.Count -gt 0) {
+              Write-Host "`n[Info] Second pass after 15s for failed downloads..."
+              Start-Sleep -Seconds 15
+              foreach ($dl in ($failedRequired + $failedOptional)) {
+                  Download-WithRetry $dl.Name $dl.OutPath $dl.Url | Out-Null
+              }
+          }
 
-      - name: 🚀 Optimizar APKs (Zipalign)
+          $stillMissing = @($downloads | Where-Object { $_.Required -and -not (Test-ValidApk $_.OutPath) })
+          $missingOptional = @($downloads | Where-Object { -not $_.Required -and -not (Test-ValidApk $_.OutPath) })
+          if ($missingOptional.Count -gt 0) {
+              Write-Host "[Warning] Optional APKs missing, they will be skipped: $($missingOptional.Name -join ', ')"
+              $missingOptional | ForEach-Object { Remove-Item $_.OutPath -Force -ErrorAction SilentlyContinue }
+          }
+          if ($stillMissing.Count -gt 0) {
+              Write-Host "[Error] Required APKs still missing/invalid: $($stillMissing.Name -join ', ')"
+              Write-Host "[Error] Failing this run on purpose: the next scheduled run will retry the downloads."
+              exit 1
+          }
+          Write-Host "[Info] Downloads finished successfully."
+
+      - name: Verify required APKs before packaging
+        shell: powershell
+        run: |
+          $missing = @()
+          foreach ($f in @("GmsCore.apk","Companion.apk","AuroraStore.apk","AuroraServices.apk","FakeGApps.apk","GsfProxy.apk")) {
+              $p = "new_apks\$f"
+              if (-not (Test-Path $p) -or (Get-Item $p).Length -lt 10240) { $missing += $f }
+          }
+          if ($missing.Count -gt 0) {
+              Write-Host "[Error] Invalid or missing required APKs: $($missing -join ', ')"
+              exit 1
+          }
+          Write-Host "All required APKs present and valid."
+
+      - name: Zipalign APKs
         run: |
           for %%f in (new_apks\*.apk) do (
-              "C:\AndroidSDK\build-tools\34.0.0\zipalign.exe" -p -v 4 "%%f" "%%~dpnf-aligned.apk"
+              "C:\AndroidSDK\build-tools\34.0.0\zipalign.exe" -p 4 "%%f" "%%~dpnf-aligned.apk"
               if exist "%%~dpnf-aligned.apk" (
-                  move /y "%%~dpnf-aligned.apk" "%%f"
+                  move /y "%%~dpnf-aligned.apk" "%%f" >nul
               )
           )
 
-      - name: 🔍 Obtener Versiones (aapt) y Generar Changelog
+      - name: Get versions (aapt) and generate changelog
         id: vars
         shell: powershell
         run: |
           $aapt = "C:\AndroidSDK\build-tools\34.0.0\aapt.exe"
-          
-          # Función segura para evitar el error de array nulo
+
           function Get-ApkVersion {
               param($ApkPath)
-              if (-not (Test-Path $ApkPath)) { return "No encontrado" }
-              
+              if (-not (Test-Path $ApkPath)) { return "Not included" }
               $output = & $aapt dump badging $ApkPath 2>$null
               $match = $output | Select-String -Pattern "versionName='([^']+)'"
-              
-              # Solo intentamos indexar si la regex funcionó ($match no es nulo)
               if ($match -and $match.Matches.Count -gt 0) {
                   return $match.Matches[0].Groups[1].Value
               }
-              return "Actualizado"
+              return "Updated"
           }
 
-          Write-Host "[Info] Extrayendo versiones de las APKs..."
+          Write-Host "[Info] Extracting APK versions..."
           $verMicroG    = Get-ApkVersion "new_apks\GmsCore.apk"
           $verCompanion = Get-ApkVersion "new_apks\Companion.apk"
           $verAurora    = Get-ApkVersion "new_apks\AuroraStore.apk"
@@ -141,294 +213,205 @@ jobs:
           $verCalendar  = Get-ApkVersion "new_apks\GoogleCalendarSync.apk"
 
           $modulePrePath = "module-pre.prop"
-          if (-not (Test-Path $modulePrePath)) { 
-              "id=MicroGiskGApps-Pre`nname=MicroGiskGApps (Pre)`nversion=A13.0-PRE`nversionCode=1`nauthor=TuNombre`ndescription=Modulo MicroG Pre-Release." | Set-Content $modulePrePath 
+          if (-not (Test-Path $modulePrePath)) {
+              "id=MicroGiskGApps-Pre`nname=MicroGiskGApps (Pre)`nversion=A13.0-PRE`nversionCode=1`nauthor=elmendezz`ndescription=MicroG pre-release module.`nupdateJson=https://raw.githubusercontent.com/elmendezz/MagiskMicroGApps/main/update-pre.json" | Set-Content $modulePrePath
           }
-          
+
           $content = Get-Content $modulePrePath
           $oldVc = 1
           $oldVer = "13.0"
-          
           foreach ($line in $content) {
               if ($line -match "^versionCode=(\d+)") { $oldVc = [int]$matches[1] }
               if ($line -match "^version=A(\d+\.\d+)") { $oldVer = $matches[1] }
           }
-          
+
           $newVc = $oldVc + 1
-          
           $parts = $oldVer.Split('.')
           $major = [int]$parts[0]
           $minor = 0
           if ($parts.Length -gt 1) { $minor = [int]$parts[1] }
           $minor++
           if ($minor -ge 10) { $major++; $minor = 0 }
-          
           $newVer = "A" + $major + "." + $minor + "-PRE"
-          
+
           $newContent = @()
           $hasId = $false; $hasName = $false; $hasVersion = $false; $hasVc = $false
-          
           foreach ($line in $content) {
               if ($line -match "^id=") { $newContent += "id=MicroGiskGApps-Pre"; $hasId = $true }
               elseif ($line -match "^name=") { $newContent += "name=MicroGiskGApps (Pre)"; $hasName = $true }
               elseif ($line -match "^version=") { $newContent += "version=$newVer"; $hasVersion = $true }
               elseif ($line -match "^versionCode=") { $newContent += "versionCode=$newVc"; $hasVc = $true }
+              elseif ($line -match "^updateJson=") { $newContent += "updateJson=https://raw.githubusercontent.com/elmendezz/MagiskMicroGApps/main/update-pre.json" }
               else { $newContent += $line }
           }
-          
           if (-not $hasId) { $newContent += "id=MicroGiskGApps-Pre" }
           if (-not $hasName) { $newContent += "name=MicroGiskGApps (Pre)" }
           if (-not $hasVersion) { $newContent += "version=$newVer" }
           if (-not $hasVc) { $newContent += "versionCode=$newVc" }
-          
+
           $newContent | Set-Content $modulePrePath
-          
+
           echo "NEW_VC=$newVc" >> $env:GITHUB_ENV
           echo "FINAL_TAG=$newVer" >> $env:GITHUB_ENV
-          
-          $changelogBase = @"
-          ### Changelog / Registro de cambios (Pre-release)
-          #### Nucleo (Core)
+
+          $changelog = @"
+          ### Changelog (Pre-release)
+          - One universal ZIP for 32/64-bit devices (the module detects the architecture when flashing)
+          - Runtime permissions are auto-granted on every boot; your app data (account/settings) is backed up to /sdcard/MicroGiskBackups/data and restored automatically
+
+          #### Core
           - **MicroG (GmsCore)**: $verMicroG
           - **MicroG Companion**: $verCompanion
           - **GsfProxy**: $verGsfProxy
           - **FakeGApps**: $verFakeGApps
-          
-          #### Tienda y Servicios (Store & Services)
+
+          #### Store & Services
           - **Aurora Store**: $verAurora
           - **Aurora Services**: $verAuroraSvc
           - **Google Contacts Sync**: $verContacts (dreamwhite)
           - **Google Calendar Sync**: $verCalendar (dreamwhite)
           "@
-          
-          $changelogBase | Set-Content "changelog-pre.md"
-          
-          $changelog32 = $changelogBase -replace "\(Pre-release\)", "(Pre-release 32-bit)"
-          $changelog32 | Set-Content "changelog-pre32.md"
+          $changelog | Set-Content "changelog-pre.md"
 
-      - name: 🔐 Generar Archivos de Permisos Totales (XML)
-        shell: powershell
-        run: |
-          if (-not (Test-Path "new_permissions")) { New-Item -ItemType Directory -Path "new_permissions" | Out-Null }
-          
-          $privAppXml = @"
-          <?xml version="1.0" encoding="utf-8"?>
-          <permissions>
-              <privapp-permissions package="com.google.android.gms">
-                  <permission name="android.permission.INTERACT_ACROSS_USERS"/>
-                  <permission name="android.permission.UPDATE_APP_OPS_STATS"/>
-                  <permission name="android.permission.INSTALL_PACKAGES"/>
-                  <permission name="android.permission.DELETE_PACKAGES"/>
-                  <permission name="android.permission.SUBSTITUTE_SHARE_TARGET_APP"/>
-                  <permission name="android.permission.ALLOCATE_AGGRESSIVE"/>
-                  <permission name="android.permission.REBOOT"/>
-                  <permission name="android.permission.MODIFY_PHONE_STATE"/>
-              </privapp-permissions>
-              <privapp-permissions package="com.android.vending">
-                  <permission name="android.permission.INSTALL_PACKAGES"/>
-                  <permission name="android.permission.DELETE_PACKAGES"/>
-                  <permission name="android.permission.BATTERY_STATS"/>
-                  <permission name="android.permission.UPDATE_DEVICE_STATS"/>
-                  <permission name="android.permission.INTERACT_ACROSS_USERS"/>
-                  <permission name="android.permission.PACKAGE_USAGE_STATS"/>
-                  <permission name="android.permission.GET_APP_OPS_STATS"/>
-              </privapp-permissions>
-              <privapp-permissions package="com.aurora.store">
-                  <permission name="android.permission.INSTALL_PACKAGES"/>
-                  <permission name="android.permission.DELETE_PACKAGES"/>
-                  <permission name="android.permission.INTERACT_ACROSS_USERS"/>
-                  <permission name="android.permission.BATTERY_STATS"/>
-              </privapp-permissions>
-              <privapp-permissions package="com.aurora.services">
-                  <permission name="android.permission.INSTALL_PACKAGES"/>
-                  <permission name="android.permission.DELETE_PACKAGES"/>
-                  <permission name="android.permission.INTERACT_ACROSS_USERS"/>
-              </privapp-permissions>
-          </permissions>
-          "@
-          $privAppXml | Set-Content "new_permissions\privapp-permissions-microg.xml" -Encoding UTF8
-          
-          $sysConfigXml = @"
-          <?xml version="1.0" encoding="utf-8"?>
-          <config>
-              <allow-in-power-save package="com.google.android.gms"/>
-              <allow-in-power-save package="com.android.vending"/>
-              <allow-in-power-save package="com.aurora.store"/>
-              <allow-in-power-save package="com.aurora.services"/>
-              <allow-in-data-usage-save package="com.google.android.gms"/>
-              <allow-unthrottled-location package="com.google.android.gms"/>
-              <allow-ignore-location-settings package="com.google.android.gms"/>
-          </config>
-          "@
-          $sysConfigXml | Set-Content "new_permissions\sysconfig-microg.xml" -Encoding UTF8
-
-      - name: 🛠️ Construir Zips (32-bit y 64-bit)
+      - name: Build single universal ZIP
         shell: powershell
         run: |
           if (Test-Path "mmt_template") { Remove-Item "mmt_template" -Recurse -Force }
+          if (Test-Path "build") { Remove-Item "build" -Recurse -Force }
           git clone --depth 1 https://github.com/Zackptg5/MMT-Extended.git mmt_template
-          
-          $arches = @("32", "64")
-          
-          foreach ($arch in $arches) {
-              $buildDir = "build-$arch"
-              if (Test-Path $buildDir) { Remove-Item $buildDir -Recurse -Force }
-              
-              Copy-Item -Path "mmt_template" -Destination $buildDir -Recurse
-              
-              $itemsToRemove = @(".git", ".github", "README.md", ".gitignore", "changelog.md", "LICENSE", "update.json", "install.zip", "zygisk")
-              foreach ($item in $itemsToRemove) {
-                  $pathToRemove = Join-Path $buildDir $item
-                  if (Test-Path $pathToRemove) { Remove-Item $pathToRemove -Recurse -Force }
-              }
-              Get-ChildItem -Path $buildDir -Recurse -Filter "*placeholder*" | Remove-Item -Force
-              
-              $dirs = @(
-                  "system\priv-app\GmsCore",
-                  "system\priv-app\Companion",
-                  "system\priv-app\FakeGApps",
-                  "system\priv-app\AuroraServices",
-                  "system\priv-app\AuroraStore",
-                  "system\app\GsfProxy",
-                  "system\app\GoogleContactsSync",
-                  "system\app\GoogleCalendarSync",
-                  "system\etc\permissions",
-                  "system\etc\sysconfig"
-              )
-              foreach ($dir in $dirs) {
-                  $fullPath = Join-Path $buildDir $dir
-                  New-Item -ItemType Directory -Path $fullPath -Force | Out-Null
-              }
-              
-              Copy-Item "module-pre.prop" -Destination "$buildDir\module.prop" -Force
-              
-              if (Test-Path "uninstall.sh") { Copy-Item "uninstall.sh" -Destination $buildDir -Force }
-              if (Test-Path "common") { Copy-Item "common\*" -Destination "$buildDir\common\" -Recurse -Force }
-              if (Test-Path "system") { Copy-Item "system\*" -Destination "$buildDir\system\" -Recurse -Force }
-              
-              $apkMap = @{
-                  "GmsCore.apk" = "system\priv-app\GmsCore"
-                  "Companion.apk" = "system\priv-app\Companion"
-                  "FakeGApps.apk" = "system\priv-app\FakeGApps"
-                  "AuroraStore.apk" = "system\priv-app\AuroraStore"
-                  "AuroraServices.apk" = "system\priv-app\AuroraServices"
-                  "GsfProxy.apk" = "system\app\GsfProxy"
-                  "GoogleContactsSync.apk" = "system\app\GoogleContactsSync"
-                  "GoogleCalendarSync.apk" = "system\app\GoogleCalendarSync"
-              }
-              
-              foreach ($key in $apkMap.Keys) {
-                  $src = Join-Path "new_apks" $key
-                  if (Test-Path $src) {
-                      $destDir = Join-Path $buildDir $apkMap[$key]
-                      Copy-Item $src -Destination "$destDir\$key" -Force
-                  } else {
-                      Write-Host "[Error] ¡Falta el archivo $key! La carpeta en el ZIP quedará vacía." -ForegroundColor Red
-                  }
-              }
-              
-              Copy-Item "new_permissions\privapp-permissions-microg.xml" -Destination "$buildDir\system\etc\permissions\" -Force
-              Copy-Item "new_permissions\sysconfig-microg.xml" -Destination "$buildDir\system\etc\sysconfig\" -Force
-              
-              $jsonFile = if ($arch -eq "32") { "update-pre32.json" } else { "update-pre.json" }
-              $repo = "${{ github.repository }}"
-              $modPropPath = "$buildDir\module.prop"
-              $propContent = Get-Content $modPropPath
-              $newPropContent = @()
-              $hasUpdateJson = $false
-              foreach ($line in $propContent) {
-                  if ($line -match "^updateJson=") {
-                      $newPropContent += "updateJson=https://raw.githubusercontent.com/$repo/main/$jsonFile"
-                      $hasUpdateJson = $true
-                  } else {
-                      $newPropContent += $line
-                  }
-              }
-              if (-not $hasUpdateJson) {
-                  $newPropContent += "updateJson=https://raw.githubusercontent.com/$repo/main/$jsonFile"
-              }
-              $newPropContent | Set-Content $modPropPath
-              
-              $zipName = "MicroGiskGApps-$arch.zip"
-              if (Test-Path $zipName) { Remove-Item $zipName -Force }
-              Compress-Archive -Path "$buildDir\*" -DestinationPath $zipName -Force
+
+          Copy-Item -Path "mmt_template" -Destination "build" -Recurse
+
+          $itemsToRemove = @(".git", ".github", "README.md", ".gitignore", "changelog.md", "LICENSE", "update.json", "install.zip", "zygisk")
+          foreach ($item in $itemsToRemove) {
+              $pathToRemove = Join-Path "build" $item
+              if (Test-Path $pathToRemove) { Remove-Item $pathToRemove -Recurse -Force }
+          }
+          Get-ChildItem -Path "build" -Recurse -Filter "*placeholder*" | Remove-Item -Force
+
+          $dirs = @(
+              "system\priv-app\GmsCore",
+              "system\priv-app\Companion",
+              "system\priv-app\FakeGApps",
+              "system\priv-app\AuroraServices",
+              "system\priv-app\AuroraStore",
+              "system\app\GsfProxy",
+              "system\app\GoogleContactsSync",
+              "system\app\GoogleCalendarSync",
+              "system\etc\permissions",
+              "system\etc\sysconfig",
+              "system\etc\default-permissions"
+          )
+          foreach ($dir in $dirs) {
+              New-Item -ItemType Directory -Path (Join-Path "build" $dir) -Force | Out-Null
           }
 
-      - name: 📝 Generar archivos update.json (Sin commitear aún)
+          Copy-Item "module-pre.prop" -Destination "build\module.prop" -Force
+          if (Test-Path "uninstall.sh") { Copy-Item "uninstall.sh" -Destination "build\" -Force }
+          if (Test-Path "service.sh") { Copy-Item "service.sh" -Destination "build\" -Force }
+          if (Test-Path "common\install.sh") { Copy-Item "common\install.sh" -Destination "build\common\install.sh" -Force }
+          if (Test-Path "system") { Copy-Item "system\*" -Destination "build\system\" -Recurse -Force }
+
+          $apkMap = @{
+              "GmsCore.apk" = "system\priv-app\GmsCore"
+              "Companion.apk" = "system\priv-app\Companion"
+              "FakeGApps.apk" = "system\priv-app\FakeGApps"
+              "AuroraStore.apk" = "system\priv-app\AuroraStore"
+              "AuroraServices.apk" = "system\priv-app\AuroraServices"
+              "GsfProxy.apk" = "system\app\GsfProxy"
+              "GoogleContactsSync.apk" = "system\app\GoogleContactsSync"
+              "GoogleCalendarSync.apk" = "system\app\GoogleCalendarSync"
+          }
+          foreach ($key in $apkMap.Keys) {
+              $src = Join-Path "new_apks" $key
+              if (Test-Path $src) {
+                  $destDir = Join-Path "build" $apkMap[$key]
+                  Copy-Item $src -Destination "$destDir\$key" -Force
+              } else {
+                  Write-Host "[Warning] Optional APK missing, skipping: $key"
+                  $emptyDir = Join-Path "build" $apkMap[$key]
+                  if (Test-Path $emptyDir) { Remove-Item $emptyDir -Recurse -Force }
+              }
+          }
+
+          $repo = "${{ github.repository }}"
+          $modPropPath = "build\module.prop"
+          $propContent = Get-Content $modPropPath
+          $newPropContent = @()
+          $hasUpdateJson = $false
+          foreach ($line in $propContent) {
+              if ($line -match "^updateJson=") {
+                  $newPropContent += "updateJson=https://raw.githubusercontent.com/$repo/main/update-pre.json"
+                  $hasUpdateJson = $true
+              } else {
+                  $newPropContent += $line
+              }
+          }
+          if (-not $hasUpdateJson) {
+              $newPropContent += "updateJson=https://raw.githubusercontent.com/$repo/main/update-pre.json"
+          }
+          $newPropContent | Set-Content $modPropPath
+
+          if (Test-Path "MicroGiskGApps.zip") { Remove-Item "MicroGiskGApps.zip" -Force }
+          Compress-Archive -Path "build\*" -DestinationPath "MicroGiskGApps.zip" -Force
+          Write-Host "[OK] Built MicroGiskGApps.zip (universal 32/64-bit)"
+
+      - name: Publish pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.FINAL_TAG }}
+          name: "${{ env.FINAL_TAG }} - Pre-release"
+          body_path: changelog-pre.md
+          prerelease: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            MicroGiskGApps.zip
+
+      - name: Generate update-pre.json and commit to repo
         shell: powershell
         run: |
           $repo = "${{ github.repository }}"
           $tag = "${{ env.FINAL_TAG }}"
           $vc = ${{ env.NEW_VC }}
-          
+
           $updateJson = @"
           {
             "version": "$tag",
             "versionCode": $vc,
-            "zipUrl": "https://github.com/$repo/releases/download/$tag/MicroGiskGApps-64.zip",
+            "zipUrl": "https://github.com/$repo/releases/download/$tag/MicroGiskGApps.zip",
             "changelog": "https://raw.githubusercontent.com/$repo/main/changelog-pre.md"
           }
           "@
           $updateJson | Set-Content "update-pre.json"
-          
-          $update32Json = @"
-          {
-            "version": "$tag",
-            "versionCode": $vc,
-            "zipUrl": "https://github.com/$repo/releases/download/$tag/MicroGiskGApps-32.zip",
-            "changelog": "https://raw.githubusercontent.com/$repo/main/changelog-pre32.md"
-          }
-          "@
-          $update32Json | Set-Content "update-pre32.json"
 
-      - name: 🚀 Publicar Pre-Release en GitHub
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.FINAL_TAG }}
-          name: "${{ env.FINAL_TAG }} - Test Build"
-          body_path: changelog-pre.md
-          prerelease: true
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: |
-            MicroGiskGApps-32.zip
-            MicroGiskGApps-64.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add module-pre.prop update-pre.json changelog-pre.md
 
-      - name: 💾 Commitear cambios al Repo (Solo si la Release fue exitosa)
-        shell: powershell
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          
-          git add module-pre.prop update-pre.json update-pre32.json changelog-pre.md changelog-pre32.md
-          
           $status = git status --porcelain
           if ($status) {
-              git commit -m "🚀 Pre-Release Update to ${{ env.FINAL_TAG }} (VersionCode: ${{ env.NEW_VC }})"
+              git commit -m "Pre-release update to ${{ env.FINAL_TAG }} (VersionCode: ${{ env.NEW_VC }})"
               git push origin HEAD:main
-              Write-Host "[OK] Cambios guardados en el repositorio exitosamente."
+              Write-Host "[OK] Changes committed to the repository."
           } else {
-              Write-Host "[Info] No hay cambios para commitear."
+              Write-Host "[Info] Nothing to commit."
           }
 
-      - name: 🧹 Limpiar archivos temporales y basura
+      - name: Clean up temporary files
         if: always()
         shell: powershell
         run: |
-          Write-Host "[Info] Limpiando entorno de trabajo del self-hosted runner..."
+          Write-Host "[Info] Cleaning up the self-hosted workspace..."
           $itemsToClean = @(
-              "new_apks", 
-              "new_permissions", 
-              "mmt_template", 
-              "build-32", 
-              "build-64", 
-              "MicroGiskGApps-32.zip", 
-              "MicroGiskGApps-64.zip"
+              "new_apks",
+              "mmt_template",
+              "build",
+              "MicroGiskGApps.zip"
           )
-          
           foreach ($item in $itemsToClean) {
-              if (Test-Path $item) { 
-                  Remove-Item $item -Recurse -Force 
-                  Write-Host "  - Eliminado: $item"
+              if (Test-Path $item) {
+                  Remove-Item $item -Recurse -Force
+                  Write-Host "  - Removed: $item"
               }
           }
-          Write-Host "[OK] Limpieza finalizada."
+          Write-Host "[OK] Cleanup finished."

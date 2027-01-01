@@ -1,6 +1,7 @@
 id=MicroGiskGApps-Pre
 name=MicroGiskGApps (Pre)
-version=A60.5-PRE
-versionCode=175
+version=A60.6-PRE
+versionCode=176
 author=elmendezz
-description=A trial/pre-release version before the stable version to test the functionality 
+description=Pre-release/testing version of MicroGiskGApps. One universal ZIP for 32/64-bit devices. Runtime permissions are auto-granted on every boot. Reboot required after flashing.
+updateJson=https://raw.githubusercontent.com/elmendezz/MagiskMicroGApps/main/update-pre.json

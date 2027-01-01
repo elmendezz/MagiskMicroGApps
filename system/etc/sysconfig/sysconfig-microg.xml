@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <allow-in-power-save package="com.google.android.gms"/>
+    <allow-in-power-save package="com.android.vending"/>
+    <allow-in-power-save package="com.aurora.store"/>
+    <allow-in-power-save package="com.aurora.services"/>
+    <allow-in-data-usage-save package="com.google.android.gms"/>
+    <allow-unthrottled-location package="com.google.android.gms"/>
+    <allow-ignore-location-settings package="com.google.android.gms"/>
+</config>

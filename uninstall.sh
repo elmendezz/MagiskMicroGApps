@@ -1,4 +1,7 @@
 # Don't modify anything after this
+# Note: /sdcard/MicroGiskBackups (your backed-up account/app data)
+# is intentionally NOT removed, so it survives uninstalling/disabling
+# the module and can be restored on the next install.
 if [ -f $INFO ]; then
   while read LINE; do
     if [ "$(echo -n $LINE | tail -c 1)" == "~" ]; then
